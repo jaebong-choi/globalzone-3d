@@ -24,7 +24,8 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;word-break:keep-all}
 *{box-sizing:border-box}
 button,input,select,textarea{font:inherit;color:inherit}
-.app{height:100%;display:grid;grid-template-columns:250px minmax(0,1fr) 340px;gap:10px;
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;
   padding-block:10px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .ph{padding:12px 14px 8px;border-bottom:1px solid var(--line)}
@@ -85,6 +86,25 @@ video{width:100%;border-radius:8px;background:#000;display:block}
 .list li b{font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--muted);line-height:1.55}
 .confirm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--del)}
+.pk-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.pk-tools input,.pk-tools select,.svrow input{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 8px;min-width:0;width:100%}
+.pk-kind{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;gap:2px}
+.pk-kind.promo{border-left:3px solid var(--new)}
+.pk-h{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.pk-h small{color:var(--muted);font-weight:500;margin-left:4px}
+.pk-row{display:flex;align-items:center;gap:7px;padding:4px 5px;border-radius:6px;font-size:13px;cursor:pointer}
+.pk-row:hover{background:var(--bg)}
+.pk-row.on{background:var(--accent-soft);outline:1px solid var(--accent)}
+.pk-row input{width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
+.pk-row .nm{flex:1;min-width:0}
+.pk-row small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.pk-row.off .nm{color:var(--muted)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.selbar{position:sticky;top:-10px;z-index:2;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;display:grid;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.svrow{display:flex;gap:6px}
+.slot{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+.slot.cur{border-color:var(--accent);background:var(--accent-soft)}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
 @media (max-width:900px){
   html,body{height:auto}
   .app{height:auto;grid-template-columns:minmax(0,1fr);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -99,10 +119,6 @@ video{width:100%;border-radius:8px;background:#000;display:block}
 <body>
 
 <div class="app">
-  <aside class="panel side-l">
-    <div class="ph"><h1>물품 넣기</h1><p>누르면 화면 가운데에 놓입니다. 놓은 뒤 끌어서 옮기세요.</p></div>
-    <div class="scroll" id="catalog"></div>
-  </aside>
 
   <main class="stage" id="stage">
     <div id="view"></div>
@@ -134,25 +150,55 @@ video{width:100%;border-radius:8px;background:#000;display:block}
 
   <aside class="panel side-r">
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-sel" aria-selected="true" data-pane="pane-sel">선택 물품</button>
+      <button class="tab" role="tab" id="tab-pick" aria-selected="true" data-pane="pane-pick">물품 선택</button>
+      <button class="tab" role="tab" id="tab-sel" aria-selected="false" data-pane="pane-sel">물품 정보</button>
       <button class="tab" role="tab" id="tab-photo" aria-selected="false" data-pane="pane-photo">구역 사진</button>
       <button class="tab" role="tab" id="tab-list" aria-selected="false" data-pane="pane-list">2027 목록</button>
       <button class="tab" role="tab" id="tab-save" aria-selected="false" data-pane="pane-save">저장</button>
     </div>
     <div class="scroll">
-      <section id="pane-sel"></section>
+      <section id="pane-pick">
+        <div class="stack">
+          <div class="pk-tools">
+            <input id="pk-q" type="search" placeholder="물품 이름 찾기" aria-label="물품 이름 찾기">
+            <select id="pk-f" aria-label="물품 묶음">
+              <option value="all">전체 물품</option><option value="promo">홍보관 물품</option><option value="ops">운영 물품</option><option value="now">지금 있는 물품</option><option value="struct">벽 · 유리 · 기둥</option>
+            </select>
+          </div>
+          <p class="note" style="margin:0">체크하면 3D 화면에 놓이고, 체크를 풀면 빠집니다. 놓인 물품은 화면에서 끌어서 옮기세요. 이름을 누르면 그 물품 쪽으로 화면이 갑니다.</p>
+          <div class="selbar" id="pk-selbar" hidden></div>
+          <div id="pk-list"></div>
+        </div>
+      </section>
+      <section id="pane-sel" hidden></section>
       <section id="pane-photo" hidden></section>
       <section id="pane-list" class="list" hidden></section>
       <section id="pane-save" hidden>
         <div class="stack">
-          <p class="note">바꾼 배치는 이 브라우저에 자동으로 저장됩니다. 다른 컴퓨터로 옮기거나 여러 안을 남겨 두려면 아래 배치 코드를 복사해 메모장 등에 보관하세요.</p>
-          <label class="f">배치 코드<textarea id="io" rows="6" spellcheck="false"></textarea></label>
+          <p class="note" style="margin:0">지금 화면은 이 브라우저에 자동으로 저장됩니다. 여러 안을 따로 남기려면 이름을 붙여 저장하세요.</p>
+          <p class="note" id="sv-cur" style="margin:0"></p>
+          <div class="cat-h" style="margin:4px 0 0">내 안 저장 (이 브라우저)</div>
+          <div class="svrow"><input id="sv-name" maxlength="40" placeholder="예: 홍보관 A안" aria-label="저장할 이름"><button class="btn primary" id="sv-save">저장</button></div>
+          <p class="note" id="sv-msg" role="status" style="margin:0"></p>
+          <div id="sv-list" class="stack" style="gap:6px"></div>
+          <div class="cat-h" style="margin:8px 0 0">파일로 저장 · 불러오기</div>
+          <p class="note" style="margin:0">다른 컴퓨터에서 이어 하거나 다른 사람에게 보낼 때 씁니다. 브라우저 기록을 지워도 파일은 남습니다.</p>
           <div class="btns">
-            <button class="btn" id="b-export">지금 배치 코드 만들기</button>
-            <button class="btn" id="b-copy">복사</button>
-            <button class="btn primary" id="b-import">붙여넣은 코드 불러오기</button>
+            <button class="btn" id="f-save">지금 배치를 파일로 받기</button>
+            <label class="btn" for="f-load" style="cursor:pointer">파일 불러오기</label><input type="file" id="f-load" accept=".json,application/json" hidden>
           </div>
-          <p class="note" id="io-msg"></p>
+          <p class="note" id="io-msg" role="status" style="margin:0"></p>
+          <details>
+            <summary>배치 코드로 주고받기 (메신저에 붙여넣을 때)</summary>
+            <div class="stack" style="margin-top:8px">
+              <label class="f">배치 코드<textarea id="io" rows="5" spellcheck="false"></textarea></label>
+              <div class="btns">
+                <button class="btn" id="b-export">지금 배치 코드 만들기</button>
+                <button class="btn" id="b-copy">복사</button>
+                <button class="btn primary" id="b-import">붙여넣은 코드 불러오기</button>
+              </div>
+            </div>
+          </details>
           <hr style="border:0;border-top:1px solid var(--line);width:100%">
           <div id="reset-wrap"><button class="btn danger" id="b-reset">처음 배치로 되돌리기</button></div>
         </div>
@@ -324,10 +370,12 @@ function defaults(){
 }
 
 /* ---------- 상태 ---------- */
-let items=defaults(), mode='plan', lowWalls=false, sel=null, curZone='lounge', undo=[];
-try{const s=JSON.parse(store.get(LS_KEY)||'null');if(s&&Array.isArray(s.items)){items=s.items;mode=s.mode||mode;uid=items.reduce((m,i)=>Math.max(m,+String(i.id).slice(1)||0),0)+1}}catch(e){}
+const LS_SLOTS='gz3d-slots-v1';
+let items=defaults(), mode='plan', lowWalls=false, sel=null, curZone='lounge', undo=[], curName='', curTab='pane-pick';
+try{const s=JSON.parse(store.get(LS_KEY)||'null');if(s&&Array.isArray(s.items)){items=s.items;mode=s.mode||mode;curName=s.cur||'';uid=items.reduce((m,i)=>Math.max(m,+String(i.id).slice(1)||0),0)+1}}catch(e){}
 let userPhotos={};try{userPhotos=JSON.parse(store.get(LS_PHOTO)||'{}')||{}}catch(e){userPhotos={}}
-function save(){store.set(LS_KEY,JSON.stringify({items,mode}))}
+let slots=[];try{slots=JSON.parse(store.get(LS_SLOTS)||'[]');if(!Array.isArray(slots))slots=[]}catch(e){slots=[]}
+function save(){store.set(LS_KEY,JSON.stringify({items,mode,cur:curName}))}
 function snap(){undo.push(JSON.stringify(items));if(undo.length>60)undo.shift()}
 
 /* ---------- 3D 기본 ---------- */
@@ -501,7 +549,7 @@ function build(it){
 
 const HIDE_RING_KINDS={wall:1,glass:1,pillar:1};
 function visual(it,g){
- const show = it.ph==='now' || (it.ph==='new' && mode!=='now') || (it.ph==='del' && mode!=='plan');
+ const show = !it.off && (it.ph==='now' || (it.ph==='new' && mode!=='now') || (it.ph==='del' && mode!=='plan'));
  g.visible=show;
  const ghost = it.ph==='del' && mode==='both';
  const ringOn = (it.ph==='new' && mode!=='now') || ghost;
@@ -563,15 +611,41 @@ renderer.domElement.addEventListener('pointercancel',()=>{drag=null;controls.ena
 /* ---------- 화면 반복 ---------- */
 (function loop(){controls.update();renderer.render(scene,camera);requestAnimationFrame(loop)})();
 
-/* ---------- 왼쪽 카탈로그 ---------- */
-function catBlock(title,f,cls){
- const keys=Object.keys(CAT).filter(k=>f(CAT[k]));
- return `<div class="cat-h"><span class="dot ${cls}"></span>${title}</div><div class="cat">`+
-  keys.map(k=>`<button class="${cls}" data-add="${k}"><span>${CAT[k].n}</span><small>${CAT[k].w}×${CAT[k].d}m</small></button>`).join('')+'</div>'}
-$('#catalog').innerHTML=catBlock('홍보관 물품 (2027 추가)',c=>c.grp==='new'&&c.promo,'new')+catBlock('운영 물품 (2027 추가 후보)',c=>c.grp==='new'&&!c.promo,'new')+catBlock('지금 있는 물품',c=>c.grp==='now','');
-$('#catalog').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;
- snap();const t=controls.target,ax=Math.round(t.x*10)/10,az=Math.round(t.z*10)/10;const it=I(b.dataset.add,ax,az,{y:floorY(ax,az)});items.push(it);renderItem(it);select(it.id);save();renderList();
- if(mode==='now'&&it.ph==='new')setMode('plan')});
+/* ---------- 오른쪽: 물품 선택 (체크로 넣고 빼기) ---------- */
+const STRUCT={wall:1,glass:1,pillar:1};
+function kindGroup(k){const c=CAT[k];if(!c||STRUCT[k])return c?'struct':'now';return c.grp==='new'?(c.promo?'promo':'ops'):'now'}
+const GROUPS=[['promo','홍보관 물품 (2027 추가)'],['ops','운영 물품 (2027 추가 후보)'],['now','지금 있는 물품'],['struct','벽 · 유리 · 기둥']];
+function addKind(k){snap();const t=controls.target,ax=Math.round(t.x*10)/10,az=Math.round(t.z*10)/10;const it=I(k,ax,az,{y:floorY(ax,az)});items.push(it);renderItem(it);
+ if(mode==='now'&&it.ph==='new')setMode('plan');select(it.id);save();renderList()}
+function setOff(it,off){snap();it.off=off;if(!off&&mode==='now'&&it.ph==='new')setMode('plan');visual(it,meshes[it.id]);if(off){if(sel===it.id)select(null)}else select(it.id);save();renderList()}
+function renderPick(){
+ const box=$('#pk-list');if(!box)return;const q=($('#pk-q').value||'').trim().toLowerCase(),f=$('#pk-f').value;let h='';
+ GROUPS.forEach(([g,title])=>{
+  if(f==='all'?g==='struct':f!==g)return;let gh='';
+  Object.keys(CAT).filter(k=>kindGroup(k)===g).forEach(k=>{const c=CAT[k],ins=items.filter(i=>i.k===k);
+   if(q&&!(c.n.toLowerCase().includes(q)||ins.some(i=>String(i.n).toLowerCase().includes(q))))return;
+   gh+=`<div class="pk-kind ${g==='promo'?'promo':''}"><div class="pk-h"><span>${esc(c.n)}<small>${ins.filter(i=>!i.off).length}개 놓임</small></span><button class="btn sm" data-addk="${k}">+ 하나 더</button></div>`;
+   if(!ins.length)gh+=`<label class="pk-row off"><input type="checkbox" data-newk="${k}"><span class="nm">아직 안 넣음</span><small>체크하면 화면 가운데에 놓임</small></label>`;
+   ins.forEach(i=>{gh+=`<div class="pk-row ${i.off?'off':''} ${i.id===sel?'on':''}" data-id="${i.id}"><input type="checkbox" data-tog="${i.id}" ${i.off?'':'checked'} aria-label="${esc(i.n)} 넣기 또는 빼기"><span class="nm">${esc(i.n)}${i.ph==='del'?' <span class="pill del">치움</span>':''}</span><small>${i.off?'빠짐':esc(zoneOf(i))}</small></div>`});
+   gh+='</div>'});
+  if(gh)h+=`<div class="cat-h">${title}</div><div class="stack" style="gap:6px">${gh}</div>`});
+ box.innerHTML=h||'<p class="empty">찾는 물품이 없습니다.</p>';renderSelbar()}
+function renderSelbar(){const b=$('#pk-selbar');const it=items.find(i=>i.id===sel);if(!it){b.hidden=true;return}b.hidden=false;
+ b.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(it.n)}</b><small class="note">${esc(zoneOf(it))}</small></div>
+  <div class="btns"><button class="btn sm" data-sb="rot">↻ 90° 돌리기</button><button class="btn sm" data-sb="dup">복제</button><button class="btn sm" data-sb="info">크기 · 색 · 메모</button><button class="btn sm danger" data-sb="off">빼기</button><button class="btn sm" data-sb="close">선택 해제</button></div>
+  <p class="note" style="margin:0">3D 화면에서 이 물품을 끌어 옮기세요.</p>`}
+function focusOn(it){const t=controls.target,dx=it.x-t.x,dz=it.z-t.z;t.x+=dx;t.z+=dz;camera.position.x+=dx;camera.position.z+=dz;controls.update()}
+$('#pane-pick').addEventListener('input',e=>{if(e.target.id==='pk-q')renderPick()});
+$('#pane-pick').addEventListener('change',e=>{const t=e.target;
+ if(t.id==='pk-f'){renderPick();return}
+ if(t.dataset.newk){addKind(t.dataset.newk);return}
+ if(t.dataset.tog){const it=items.find(i=>i.id===t.dataset.tog);if(it)setOff(it,!t.checked)}});
+$('#pane-pick').addEventListener('click',e=>{
+ const a=e.target.closest('[data-addk]');if(a){addKind(a.dataset.addk);return}
+ const sb=e.target.closest('[data-sb]');if(sb){const v=sb.dataset.sb,it=items.find(i=>i.id===sel);
+  if(v==='rot')rotateSel(90);else if(v==='dup')dupSel();else if(v==='info')showTab('pane-sel');else if(v==='off'&&it)setOff(it,true);else if(v==='close')select(null);return}
+ if(e.target.matches('input'))return;
+ const r=e.target.closest('.pk-row[data-id]');if(r){const it=items.find(i=>i.id===r.dataset.id);if(!it)return;if(it.off){setOff(it,false)}else select(it.id);focusOn(it)}});
 
 /* ---------- 오른쪽: 선택 물품 ---------- */
 const PH={now:'지금 있음(유지)',new:'2027 추가',del:'2027 치움'};
@@ -592,7 +666,9 @@ function renderSel(){
  </div>`;
 }
 function fillPos(it){const x=$('#p-x'),z=$('#p-z');if(x&&sel===it.id){x.value=it.x;z.value=it.z}}
-function select(id){sel=id;renderSel();updateSelBox();if(id)showTab('pane-sel')}
+function select(id){sel=id;renderSel();updateSelBox();renderPick();
+ if(id&&curTab!=='pane-pick')showTab('pane-sel');
+ if(curTab==='pane-pick'){const r=document.querySelector('.pk-row.on');if(r)r.scrollIntoView({block:'nearest'})}}
 $('#pane-sel').addEventListener('change',e=>{
  const it=items.find(i=>i.id===sel);if(!it)return;snap();const t=e.target;
  const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
@@ -662,8 +738,9 @@ $('#pane-photo').addEventListener('click',e=>{
 
 /* ---------- 2027 목록 ---------- */
 function renderList(){
- const groups={};items.filter(i=>i.ph!=='now').forEach(i=>{const z=zoneOf(i);(groups[z]=groups[z]||{new:{},del:{}});const b=groups[z][i.ph];b[i.n]=(b[i.n]||0)+1});
- const nNew=items.filter(i=>i.ph==='new').length,nDel=items.filter(i=>i.ph==='del').length;
+ renderPick();renderSlots();
+ const groups={};items.filter(i=>i.ph!=='now'&&!i.off).forEach(i=>{const z=zoneOf(i);(groups[z]=groups[z]||{new:{},del:{}});const b=groups[z][i.ph];b[i.n]=(b[i.n]||0)+1});
+ const nNew=items.filter(i=>i.ph==='new'&&!i.off).length,nDel=items.filter(i=>i.ph==='del'&&!i.off).length;
  let h=`<h3><span>홍보관 동선</span></h3><ul class="route">${ROUTE.filter(p=>p.n).map(p=>`<li><span><b>${esc(p.n)}</b><br><span class="note">${esc(p.d)}</span></span></li>`).join('')}</ul>`;
  h+=`<p class="note" style="margin-top:14px">아래는 구역별로 2027에 추가하거나 치울 물품입니다. 물품을 옮기면 자동으로 바뀝니다.</p><h3><span>합계</span><span><span class="pill new">추가 ${nNew}</span> <span class="pill del">치움 ${nDel}</span></span></h3>`;
  ZONES.map(z=>z.n).concat(['기타']).forEach(zn=>{const g=groups[zn];if(!g)return;h+=`<h3><span>${esc(zn)}</span></h3><ul>`;
@@ -672,23 +749,67 @@ function renderList(){
  h+=`<div class="btns" style="margin-top:12px"><button class="btn" id="l-copy">목록 글로 복사</button></div><p class="note" id="l-msg"></p>`;
  $('#pane-list').innerHTML=h}
 $('#pane-list').addEventListener('click',e=>{if(e.target.id!=='l-copy')return;
- const lines=[];const groups={};items.filter(i=>i.ph!=='now').forEach(i=>{const z=zoneOf(i);(groups[z]=groups[z]||[]).push(i)});
+ const lines=[];const groups={};items.filter(i=>i.ph!=='now'&&!i.off).forEach(i=>{const z=zoneOf(i);(groups[z]=groups[z]||[]).push(i)});
  Object.entries(groups).forEach(([z,arr])=>{lines.push('['+z+']');const cnt={};arr.forEach(i=>{const k=(i.ph==='new'?'추가: ':'치움: ')+i.n;cnt[k]=(cnt[k]||0)+1});Object.entries(cnt).forEach(([k,c])=>lines.push('- '+k+' '+c+'개'))});
  const txt=lines.join('\n');
  navigator.clipboard.writeText(txt).then(()=>{$('#l-msg').textContent='복사했습니다.'}).catch(()=>{$('#l-msg').textContent='복사가 막혀 있습니다. 아래 글을 직접 선택해 복사하세요.';const ta=document.createElement('textarea');ta.rows=8;ta.style.width='100%';ta.value=txt;$('#pane-list').appendChild(ta);ta.select()})});
 
 /* ---------- 저장 ---------- */
-$('#b-export').onclick=()=>{$('#io').value=JSON.stringify({v:1,items});$('#io-msg').textContent='지금 배치를 코드로 만들었습니다. 복사해서 보관하세요.'};
-$('#b-copy').onclick=()=>{const t=$('#io');if(!t.value)$('#b-export').click();navigator.clipboard.writeText(t.value).then(()=>{$('#io-msg').textContent='복사했습니다.'}).catch(()=>{t.select();$('#io-msg').textContent='복사가 막혀 있어 코드를 선택해 두었습니다. Ctrl+C로 복사하세요.'})};
-$('#b-import').onclick=()=>{try{const o=JSON.parse($('#io').value);if(!o||!Array.isArray(o.items))throw 0;snap();items=o.items;uid=items.reduce((m,i)=>Math.max(m,+String(i.id).slice(1)||0),0)+1;sel=null;renderAll();renderSel();save();renderList();$('#io-msg').textContent='배치를 불러왔습니다.'}catch(e){$('#io-msg').textContent='코드를 읽지 못했습니다. 처음부터 끝까지 빠짐없이 붙여넣었는지 확인해 주세요.'}};
+const copyItems=a=>JSON.parse(JSON.stringify(a));
+const validItems=a=>Array.isArray(a)&&a.length>0&&a.every(i=>i&&typeof i.k==='string'&&isFinite(i.x)&&isFinite(i.z));
+const pad2=n=>String(n).padStart(2,'0');
+function fmtAt(d){const t=new Date(d);return `${t.getFullYear()}.${pad2(t.getMonth()+1)}.${pad2(t.getDate())} ${pad2(t.getHours())}:${pad2(t.getMinutes())}`}
+function svMsg(t,bad){const m=$('#sv-msg');m.textContent=t;m.style.color=bad?'var(--del)':''}
+function ioMsg(t,bad){const m=$('#io-msg');m.textContent=t;m.style.color=bad?'var(--del)':''}
+function saveSlots(){return store.set(LS_SLOTS,JSON.stringify(slots))}
+function applyItems(arr,name){snap();items=copyItems(arr);uid=items.reduce((m,i)=>Math.max(m,+String(i.id).slice(1)||0),0)+1;sel=null;curName=name||'';renderAll();renderSel();save();renderList()}
+function countOf(arr){const on=arr.filter(i=>!i.off&&!STRUCT[i.k]);return {n:on.length,add:on.filter(i=>i.ph==='new').length}}
+function renderSlots(){
+ const cur=$('#sv-cur');if(cur)cur.innerHTML=curName?`지금 화면: <b>${esc(curName)}</b>을(를) 불러와 고치는 중입니다. 고친 내용을 그 이름에 남기려면 아래에서 <b>지금 배치로 덮어쓰기</b>를 누르세요.`:'지금 화면은 아직 이름 붙여 저장하지 않은 배치입니다.';
+ const b=$('#sv-list');if(!b)return;
+ b.innerHTML=slots.length?slots.map((s,i)=>{const c=countOf(s.items||[]);return `<div class="slot ${s.name===curName?'cur':''}">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(s.name)}</b><small class="note">${fmtAt(s.at)}</small></div>
+  <small class="note">물품 ${c.n}개 · 2027 추가 ${c.add}개${s.name===curName?' · 지금 보고 있는 안':''}</small>
+  <div class="btns" data-i="${i}"><button class="btn sm primary" data-sl="load">불러오기</button><button class="btn sm" data-sl="over">지금 배치로 덮어쓰기</button><button class="btn sm" data-sl="file">파일로 받기</button><button class="btn sm danger" data-sl="del">삭제</button></div></div>`}).join('')
+  :'<p class="empty" style="padding:0">아직 저장한 안이 없습니다. 위에 이름을 적고 저장을 누르세요.</p>'}
+function putSlot(name,overwrite){const at=Date.now(),idx=slots.findIndex(s=>s.name===name);const prev=copyItems(slots);
+ const rec={name,at,items:copyItems(items),mode};if(idx>=0)slots[idx]=rec;else slots.unshift(rec);
+ if(!saveSlots()){slots=prev;svMsg('저장 공간이 모자라 저장하지 못했습니다. 오래된 안을 지우거나 파일로 받아 두세요.',true);return false}
+ curName=name;save();renderSlots();svMsg(`'${name}' 저장했습니다. (${fmtAt(at)})`);return true}
+$('#sv-save').onclick=()=>{const name=$('#sv-name').value.trim();if(!name){svMsg('저장할 이름을 적어 주세요.',true);$('#sv-name').focus();return}
+ if(slots.some(s=>s.name===name)&&name!==curName){$('#sv-msg').innerHTML=`<span class="confirm">'${esc(name)}' 이름이 이미 있습니다. 덮어쓸까요? <button class="btn sm danger" id="sv-yes">덮어쓰기</button><button class="btn sm" id="sv-no">취소</button></span>`;return}
+ putSlot(name)};
+$('#sv-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('#sv-save').click()});
+$('#sv-msg').addEventListener('click',e=>{if(e.target.id==='sv-yes')putSlot($('#sv-name').value.trim());if(e.target.id==='sv-no')svMsg('')});
+$('#sv-list').addEventListener('click',e=>{const bt=e.target.closest('[data-sl]');if(!bt)return;const box=bt.closest('[data-i]'),i=+box.dataset.i,s=slots[i];if(!s)return;const v=bt.dataset.sl;
+ if(v==='load'){applyItems(s.items,s.name);if(s.mode)setMode(s.mode);$('#sv-name').value=s.name;svMsg(`'${s.name}'을(를) 불러왔습니다. 화면 위 '되돌리기'로 불러오기 전 배치로 돌아갈 수 있습니다.`)}
+ else if(v==='file')download(s.name,s.items);
+ else if(v==='over')box.innerHTML=`<span class="confirm">'${esc(s.name)}'을(를) 지금 화면 배치로 바꿀까요? <button class="btn sm danger" data-sl="over-yes">덮어쓰기</button><button class="btn sm" data-sl="no">취소</button></span>`;
+ else if(v==='del')box.innerHTML=`<span class="confirm">'${esc(s.name)}'을(를) 지울까요? 되살릴 수 없습니다. <button class="btn sm danger" data-sl="del-yes">삭제</button><button class="btn sm" data-sl="no">취소</button></span>`;
+ else if(v==='over-yes')putSlot(s.name);
+ else if(v==='del-yes'){slots.splice(i,1);saveSlots();if(curName===s.name){curName='';save()}renderSlots();svMsg(`'${s.name}'을(를) 지웠습니다.`)}
+ else if(v==='no')renderSlots()});
+function download(name,arr){const data=JSON.stringify({app:'gz3d',v:2,name:name||'',at:new Date().toISOString(),items:arr});const d=new Date();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ a.download=`글로벌존배치_${String(name||'배치').replace(/[\\/:*?"<>|]/g,'_')}_${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.json`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ioMsg('파일을 내려받았습니다. 내려받기 폴더를 확인하세요.')}
+$('#f-save').onclick=()=>download(curName||$('#sv-name').value.trim(),items);
+$('#f-load').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{try{const o=JSON.parse(rd.result);const arr=Array.isArray(o)?o:o.items;if(!validItems(arr))throw 0;const nm=(o.name||f.name.replace(/\.json$/i,'')).slice(0,40);
+  applyItems(arr,'');$('#sv-name').value=nm;ioMsg(`'${f.name}' 파일을 불러왔습니다. 이 브라우저에도 남기려면 위에서 저장을 누르세요.`)}
+  catch(err){ioMsg('이 파일은 배치 파일이 아닙니다. 이 사이트에서 내려받은 .json 파일인지 확인해 주세요.',true)}e.target.value=''};
+ rd.onerror=()=>ioMsg('파일을 읽지 못했습니다.',true);rd.readAsText(f)};
+$('#b-export').onclick=()=>{$('#io').value=JSON.stringify({app:'gz3d',v:2,name:curName,items});ioMsg('지금 배치를 코드로 만들었습니다. 복사해서 보관하세요.')};
+$('#b-copy').onclick=()=>{const t=$('#io');if(!t.value)$('#b-export').click();navigator.clipboard.writeText(t.value).then(()=>ioMsg('복사했습니다.')).catch(()=>{t.select();ioMsg('복사가 막혀 있어 코드를 선택해 두었습니다. Ctrl+C로 복사하세요.')})};
+$('#b-import').onclick=()=>{try{const o=JSON.parse($('#io').value);const arr=Array.isArray(o)?o:o&&o.items;if(!validItems(arr))throw 0;applyItems(arr,'');if(o.name)$('#sv-name').value=o.name;ioMsg('배치를 불러왔습니다.')}catch(e){ioMsg('코드를 읽지 못했습니다. 처음부터 끝까지 빠짐없이 붙여넣었는지 확인해 주세요.',true)}};
 $('#reset-wrap').addEventListener('click',e=>{
- if(e.target.id==='b-reset'){$('#reset-wrap').innerHTML='<div class="confirm">바꾼 배치가 모두 사라집니다. 정말 되돌릴까요? <button class="btn danger" id="b-reset-yes">되돌리기</button><button class="btn" id="b-reset-no">취소</button></div>'}
- else if(e.target.id==='b-reset-yes'){snap();items=defaults();sel=null;renderAll();renderSel();save();renderList();$('#reset-wrap').innerHTML='<button class="btn danger" id="b-reset">처음 배치로 되돌리기</button>'}
+ if(e.target.id==='b-reset'){$('#reset-wrap').innerHTML='<div class="confirm">지금 화면 배치가 처음 상태로 바뀝니다(이름 붙여 저장한 안은 그대로 남습니다). 되돌릴까요? <button class="btn danger" id="b-reset-yes">되돌리기</button><button class="btn" id="b-reset-no">취소</button></div>'}
+ else if(e.target.id==='b-reset-yes'){applyItems(defaults(),'');$('#reset-wrap').innerHTML='<button class="btn danger" id="b-reset">처음 배치로 되돌리기</button>'}
  else if(e.target.id==='b-reset-no'){$('#reset-wrap').innerHTML='<button class="btn danger" id="b-reset">처음 배치로 되돌리기</button>'}
 });
 
 /* ---------- 탭, 모드, 시점 ---------- */
-function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.pane===id));['pane-sel','pane-photo','pane-list','pane-save'].forEach(p=>$('#'+p).hidden=p!==id)}
+function showTab(id){curTab=id;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.pane===id));['pane-pick','pane-sel','pane-photo','pane-list','pane-save'].forEach(p=>$('#'+p).hidden=p!==id)}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{showTab(t.dataset.pane);if(t.dataset.pane==='pane-photo')renderPhoto()});
 function setMode(m){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));items.forEach(it=>meshes[it.id]&&visual(it,meshes[it.id]));updateSelBox();save()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
